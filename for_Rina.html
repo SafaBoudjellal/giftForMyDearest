@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  FOR RINA 💌  —  scroll-driven birthday story (single file)  ║
+  ╚══════════════════════════════════════════════════════════════╝
+
+  HOW THIS FILE IS ORGANISED
+  1. <style>   → all the looks, grouped by screen (search for "SCREEN")
+  2. <body>    → the screens, in the order she scrolls through them
+  3. <script>  → CONFIG (your text/photos/links)  +  the scroll logic
+
+  THINGS YOU'LL PROBABLY WANT TO CHANGE
+  • Text, notes, photos, song, link → search for "CONFIG" in the <script>
+  • Colours → search for "COLOUR" comments in the CSS
+  • Facts in the "she likes…" screen → search for "FACTS" in the HTML
+
+  RUNNING IT IN VS CODE: just open the file in a browser (or use the
+  "Live Server" extension). Keep photos/song in the same folder.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<!-- viewport-fit=cover lets the page use the whole phone screen -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Rina 💌</title>
+<style>
+/* ════════════════ BASE ════════════════ */
+:root{--ink:#3a1530;--paper:#fffaf0}
+*{box-sizing:border-box}
+
+/* html is the thing that scrolls.
+   mandatory snap = every swipe/scroll clicks into the next screen.
+   (the two tall screens — facts & memories — still scroll freely inside.)
+   overflow-x:clip = NO sideways scrolling / zooming-out on phones. */
+html{height:100%;overflow-y:scroll;overflow-x:clip;scroll-snap-type:y mandatory;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;width:100%;max-width:100%;overflow-x:clip;touch-action:pan-y;font:18px/1.5 Georgia,'Times New Roman',serif;color:var(--ink);background:#f6efe4}
+
+/* every screen. "svh" = small viewport height, so the layout does NOT
+   jump when the mobile browser's address bar hides/shows */
+section{min-height:100vh;min-height:100svh;scroll-snap-align:start; /* only used if snapping is switched on */
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 22px calc(48px + env(safe-area-inset-bottom,0px))}
+section.full{height:100vh;height:100svh;scroll-snap-stop:always}           /* exactly one phone screen */
+h2{margin:0;font-size:28px} p{margin:0}
+
+/* reveal helper: add class "rv" to anything that should fade up when its
+   screen appears. Set the delay with style="--d:1.2s" */
+.rv{opacity:0;transform:translateY(18px)}
+.in .rv{animation:rv .9s var(--d,0s) both}
+@keyframes rv{to{opacity:1;transform:none}}
+
+/* little "SCROLL ↓" hint at the bottom of a screen */
+.sd{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));font:600 12px system-ui;letter-spacing:.18em;opacity:.6;animation:bn 1.6s infinite}
+@keyframes bn{50%{transform:translateY(6px)}}
+
+/* progress dots on the right edge + the music button */
+#dots{position:fixed;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:30}
+#dots i{width:6px;height:6px;border-radius:50%;background:#888;opacity:.35;transition:.3s}
+#dots i.on{background:#e0447c;opacity:1;transform:scale(1.4)}
+#mu{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:30;border:0;border-radius:24px;padding:9px 14px;background:#fffd;color:#3a1530;font:600 13px system-ui;box-shadow:0 3px 10px #0003;cursor:pointer}
+
+/* ════════════════ SCREEN 1 — ransom-note title ════════════════ */
+.s1{background:radial-gradient(ellipse at center,#fcf7ea 35%,#e6d8bb 100%)} /* COLOUR: aged paper */
+.s1::before{content:'';position:absolute;inset:0;background:radial-gradient(#0000000d 1px,#0000 1.5px) 0 0/14px 14px;pointer-events:none} /* tiny paper dots */
+.rn{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 20px;max-width:100%;filter:drop-shadow(0 3px 3px #0006);position:relative}
+.wd{display:inline-flex;white-space:nowrap}      /* keeps a word together so letters never split across lines */
+/* one cut-out letter: colours/font/tilt come from inline CSS variables set in JS */
+.rl{display:inline-block;margin:2px;padding:.02em .18em;line-height:1.1;background:var(--b);color:var(--f);font:var(--w) var(--s) var(--ff);
+  opacity:0;transform:translateY(-70px) rotate(var(--r)) scale(1.4);will-change:transform,opacity}
+/* each letter drops in one after another (--i = its position in the word list) */
+.in .rl{animation:drop .6s calc(var(--i)*.11s + .2s) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{to{opacity:1;transform:rotate(var(--r))}}
+
+/* ════════════════ SCREEN 3 — pink & violet ════════════════ */
+.s3{background:linear-gradient(160deg,#fff0f6,#efe6ff)}
+.bl{position:relative;width:270px;height:190px}
+.bl i{position:absolute;top:25px;width:140px;height:140px;border-radius:50%;mix-blend-mode:multiply;transition:transform 2.4s ease-in-out}
+.bl i:nth-child(1){left:-10px;background:#ff7eb6}   /* COLOUR: pink */
+.bl i:nth-child(2){right:-10px;background:#9b6bff}  /* COLOUR: violet */
+.in .bl i:nth-child(1){transform:translateX(50px)}  /* the two circles slide together */
+.in .bl i:nth-child(2){transform:translateX(-50px)}
+
+/* ════════════════ SCREEN 4 — "she likes…" (Corpse-Bride mood) ════════════════ */
+/* this screen is TALL (many facts), so it is not one phone-height */
+.s4{display:block;padding:0;overflow:visible;overflow-x:clip;text-align:left;color:#d9f1f7;
+  background:linear-gradient(#2f5566,#10222f 18%,#08121a 60%,#050a10)}   /* COLOUR: night sky */
+/* the moon/fog/tree/butterflies layer STAYS on screen while the facts scroll over it */
+.bgl{position:sticky;top:0;height:100vh;height:100svh;pointer-events:none;overflow:hidden;z-index:1}
+.moon{position:absolute;top:5%;left:50%;width:150px;height:150px;margin-left:-75px;border-radius:50%;
+  background:radial-gradient(#f3fbff 30%,#a9d8e6 60%,#a9d8e600 72%);box-shadow:0 0 90px 30px #7fc8dc55;opacity:.85}
+.fog{position:absolute;left:-30%;right:-30%;height:140px;background:radial-gradient(ellipse,#9cc9d655,#0000 70%);animation:dr 14s linear infinite alternate;will-change:transform}
+@keyframes dr{to{transform:translateX(18%)}}
+.tree{position:absolute;bottom:0;left:0;width:100%;height:36%;opacity:.9}
+/* butterflies: recoloured blue + glow. will-change keeps scrolling smooth */
+.br{position:absolute;font-size:24px;filter:hue-rotate(150deg) saturate(2) brightness(1.4);text-shadow:0 0 10px #7fe8ff;animation:fly 9s ease-in-out infinite;will-change:transform}
+@keyframes fly{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(40px,-60px) rotate(15deg)}50%{transform:translate(-30px,-110px) rotate(-10deg)}75%{transform:translate(50px,-50px) rotate(12deg)}100%{transform:translate(0,0)}}
+.facts{position:relative;z-index:2;margin-top:-100vh;margin-top:-100svh; /* pulls the facts up over the sticky background */
+  padding:calc(30px + env(safe-area-inset-top,0px)) 24px 24vh}
+.hd{height:92vh;height:92svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.hd h2{font-size:46px;font-style:italic;text-shadow:0 0 20px #7fe8ffcc}
+.bride{width:120px;filter:drop-shadow(0 0 16px #8fe3ff);animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-12px)}}
+/* one fact card. fl/fr/fc = left / right / centre, --r = tilt */
+.fact{position:relative;width:82%;max-width:330px;margin:0 0 26vh;padding:16px 18px;border:2px dashed #8fd3e6aa;border-radius:14px;
+  background:#0d1b26cc;font-style:italic;font-size:21px;line-height:1.35;text-shadow:0 0 14px #7fe8ff88;
+  opacity:0;transform:translate(var(--x,0),36px) rotate(var(--r,0deg));will-change:transform,opacity}
+.fact.in{opacity:1;transform:rotate(var(--r,0deg));transition:opacity .8s,transform .9s cubic-bezier(.2,.9,.3,1.2)}
+.fact small{display:block;font-size:14px;opacity:.75;font-style:normal;margin-top:4px}
+.fact b{color:#ffd6ec}
+/* the two sparkles stuck on every card */
+.fact::before,.fact::after{content:'✨';position:absolute;font-size:20px;animation:tw 1.8s infinite}
+.fact::before{top:-14px;right:10px}
+.fact::after{bottom:-12px;left:12px;animation-delay:-.9s;font-size:16px}
+@keyframes tw{50%{transform:scale(1.5) rotate(20deg);opacity:.4}}
+.fl{--x:-50px}.fr{margin-left:auto;--x:50px}.fc{margin-left:auto;margin-right:auto}
+.aot{border-color:#ff7a7acc;background:#2a0c0ccc}     /* Attack on Titan card = red */
+.slash{position:absolute;left:-8%;top:50%;width:116%;height:3px;background:#fff;box-shadow:0 0 10px #fff;transform:rotate(-14deg) scaleX(0);transform-origin:left;transition:transform .5s .5s}
+.fact.in .slash{transform:rotate(-14deg) scaleX(1)}
+
+/* ════════════════ SCREEN 5 — memories board ════════════════ */
+.s5{display:block;padding:0;overflow:visible;overflow-x:clip;background:linear-gradient(160deg,#ffe6ef,#f1e6ff)}
+.s5 .ttl{text-align:center;padding:calc(50px + env(safe-area-inset-top,0px)) 20px 0}
+.board{position:relative;height:210vh;margin-top:10px}     /* make this taller if you add stuff */
+.pop{position:absolute;opacity:0;transform:translateY(30px) rotate(var(--r)) scale(.9);will-change:transform,opacity}
+.pop.in{opacity:1;transform:rotate(var(--r));transition:opacity .8s,transform .9s cubic-bezier(.2,.9,.3,1.2)}
+.note{width:62%;max-width:250px;background:#fff8c9;color:#3a2a20;padding:20px 16px 16px;font-size:16px;text-align:left;box-shadow:0 6px 16px #0003}
+.note::before{content:'';position:absolute;top:-9px;left:50%;width:56px;height:18px;margin-left:-28px;background:#ff9fc4aa;transform:rotate(-3deg)} /* tape */
+.frame{width:46%;max-width:190px;background:#fff;padding:10px 10px 34px;box-shadow:0 6px 18px #0004}          /* white polaroid frame */
+.frame div{aspect-ratio:4/5;background:linear-gradient(135deg,#f6d3e2,#d9c6f5);display:flex;align-items:center;justify-content:center;font-size:38px;overflow:hidden}
+.frame img{width:100%;height:100%;object-fit:cover}
+.frame span{position:absolute;bottom:8px;left:0;right:0;text-align:center;font:italic 13px Georgia;color:#7a5a6a}
+
+/* ════════════════ SCREEN 5b — "we know each other for" counter ════════════════ */
+.scount{background:linear-gradient(160deg,#fff0f6,#efe6ff)}                       /* COLOUR: background */
+.scount .cb{display:flex;gap:12px;justify-content:center}
+.scount .cb div{min-width:92px;padding:18px 10px 12px;border-radius:20px;background:#ffffffb8;box-shadow:0 8px 22px #b0467a26}
+.scount .cb b{display:block;font:700 50px/1.1 Georgia,serif;color:#b0467a}         /* COLOUR: the numbers */
+.scount .cb span{font:600 12px system-ui;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.scount .live{font:italic 16px Georgia;opacity:.75}
+.scount .beat{display:inline-block;font-size:34px;animation:beat 1.2s infinite}
+@keyframes beat{50%{transform:scale(1.25)}}
+
+/* ════════════════ SCREEN 6 — the envelope & letter ════════════════
+   3 steps, driven by JS adding classes to #ev:
+     (nothing) closed  →  .o  flap opens, letter peeks out
+                       →  .read  letter slides all the way out, grows, text types itself */
+.s6{background:linear-gradient(160deg,#f7dbe5,#efe0ff)}
+.env{position:relative;width:290px;height:190px;margin-top:200px;background:#e8a0b8;border-radius:6px;box-shadow:0 12px 26px #0003}   /* COLOUR: envelope */
+.env .back-flap{position:absolute;top:0;left:0;right:0;height:100px;background:#d98aa6;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s;z-index:3}
+.env .pocket{position:absolute;inset:0;background:#f2b6ca;border-radius:6px;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);z-index:2}
+.env.o .back-flap{transform:rotateX(180deg);z-index:0}
+.lt{position:absolute;left:14px;right:14px;top:14px;height:150px;z-index:1;background:var(--paper);color:#3a2a20;border-radius:4px;
+  padding:16px 16px 12px;text-align:left;overflow:hidden;box-shadow:0 2px 8px #0002;
+  /* faint ruled lines like notebook paper */
+  background-image:repeating-linear-gradient(#0000 0 25px,#d9b8c844 25px 26px);
+  transition:transform 1.1s cubic-bezier(.3,.8,.3,1),height .9s ease,left .9s,right .9s}
+.env.o .lt{transform:translateY(-70px)}                   /* step 1: peeks out, still tucked behind the pocket */
+.env.read .lt{z-index:4;height:290px;left:-10px;right:-10px;transform:translateY(-196px)}   /* step 2: pulled out in front */
+.lt h3{margin:0 0 6px;font:italic 700 20px Georgia}
+.lt .body{font:italic 16px/26px Georgia;white-space:pre-wrap}
+.lt .body.typing::after{content:'|';animation:bl .8s infinite}
+@keyframes bl{50%{opacity:0}}
+.lt .sig{margin-top:6px;text-align:right;font:italic 15px Georgia;opacity:0;transition:opacity .6s}
+.lt.done .sig{opacity:1}
+
+/* ════════════════ SCREEN 8 — cake ════════════════ */
+.s8{background:linear-gradient(160deg,#ffe0ec,#e3d4ff)}
+.cake{position:relative;width:200px;height:170px;margin-top:30px}
+.cake .l{position:absolute;left:0;right:0;border-radius:10px}
+.l1{bottom:0;height:60px;background:#7a3b2e}
+.l2{bottom:60px;height:50px;left:20px!important;right:20px!important;background:#ff9fc4}   /* COLOUR: icing */
+.l3{bottom:110px;height:8px;left:20px!important;right:20px!important;background:#fff}
+.cd{position:absolute;bottom:118px;width:8px;height:34px;background:#9b6bff;border-radius:3px}  /* candle */
+.fm{position:absolute;top:-18px;left:-3px;width:14px;height:18px;background:radial-gradient(#fff6a0,#ff9a1f);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:fk .3s infinite alternate}
+@keyframes fk{to{transform:scale(1.15) rotate(5deg)}}
+.out .fm{display:none}                                  /* .out = candles blown out */
+.gb{display:inline-block;text-decoration:none;background:linear-gradient(90deg,#e0447c,#8a4fd8);color:#fff;border-radius:30px;padding:14px 26px;font:600 16px system-ui;box-shadow:0 6px 18px #0003}
+/* falling confetti emojis (created by JS) */
+.cf{position:fixed;top:-30px;font-size:24px;pointer-events:none;z-index:40;animation:cf linear forwards}
+@keyframes cf{to{transform:translateY(110vh) rotate(540deg)}}
+
+/* people who turned animations off in their phone settings get a calm version */
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+</style></head>
+<body>
+<button id="mu">🎵 love you</button>
+<div id="dots"></div>
+
+<!-- ═════════ SCREEN 1 — ransom-note "i made you something…" ═════════
+     data-r = the text, data-s = letter size in px (JS builds the cut-out letters) -->
+<section class="s1 full">
+ <div class="rn" data-r="i made you something…" data-s="44"></div>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 2 — two plain lines (second one appears after a delay) ═════════ -->
+<section class="full" style="background:#fff7f0">
+ <p class="rv" style="font-size:26px;--d:.2s">You know… today is so special for me.</p>
+ <p class="rv" style="font-size:26px;--d:1.8s">Today, a very dear person to me came alive. 🎂</p>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 3 — pink & violet ═════════ -->
+<section class="s3 full">
+ <h2 class="rv" style="--d:.2s">She's like</h2>
+ <div class="bl"><i></i><i></i></div>
+ <p class="rv" style="font-size:24px;--d:2.4s">pink 💗 and violet 💜</p>
+ <p class="rv" style="--d:3s;opacity:.7">mixed together</p>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 4 — "she likes…" facts over the moonlit background ═════════ -->
+<section class="s4">
+ <!-- background that stays put while she scrolls: moon, fog, tree, butterflies -->
+ <div class="bgl">
+  <div class="moon"></div>
+  <div class="fog" style="top:30%"></div><div class="fog" style="top:58%;animation-duration:19s"></div>
+  <svg class="tree" viewBox="0 0 400 170" preserveAspectRatio="none"><path d="M0 170V150Q40 140 60 110T90 60Q70 40 80 20M90 60Q120 55 130 30M60 110Q30 90 20 70M400 170V140Q350 135 330 100T300 50Q320 35 310 15M300 50Q270 48 262 28M330 100Q362 82 372 62" stroke="#02070b" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M0 170h400v-18Q200 140 0 152z" fill="#02070b"/></svg>
+  <!-- butterflies: left/top = position, animation-delay = offset so they don't move together -->
+  <span class="br" style="left:10%;top:58%">🦋</span>
+  <span class="br" style="left:82%;top:44%;animation-delay:-3s">🦋</span>
+  <span class="br" style="left:28%;top:74%;animation-delay:-5s;font-size:18px">🦋</span>
+  <span class="br" style="left:68%;top:70%;animation-delay:-7s;font-size:30px">🦋</span>
+  <span class="br" style="left:46%;top:38%;animation-delay:-2s;font-size:16px">🦋</span>
+  <span class="br" style="left:88%;top:84%;animation-delay:-4s;font-size:20px">🦋</span>
+ </div>
+
+ <div class="facts">
+  <!-- title + the little ghost bride (my own drawing, not a film character) -->
+  <div class="hd">
+   <svg class="bride" viewBox="0 0 100 140"><path d="M50 16C18 28 12 84 20 124L50 102L80 124C88 84 82 28 50 16Z" fill="#7fb8cc" opacity=".45"/><path d="M39 46H61L86 134H14Z" fill="#bfe4ef"/><path d="M42 30Q50 12 58 30Q56 22 50 22Q44 22 42 30" fill="#0d1b26"/><circle cx="50" cy="33" r="10" fill="#e3f6fb"/><circle cx="46" cy="33" r="1.6" fill="#0d1b26"/><circle cx="54" cy="33" r="1.6" fill="#0d1b26"/><path d="M47 38Q50 40 53 38" stroke="#0d1b26" fill="none" stroke-width="1"/><circle cx="50" cy="72" r="8" fill="#5fa0b8"/><circle cx="46" cy="70" r="3" fill="#9fe0f2"/><circle cx="55" cy="74" r="3" fill="#9fe0f2"/></svg>
+   <h2>she likes… ✨</h2><p style="opacity:.8;font-style:italic">keep scrolling</p>
+  </div>
+
+  <!-- FACTS — copy/paste/delete any card. classes: fl = left, fr = right, fc = centre.
+       style="--r:-3deg" = how much the card is tilted. <b> = highlighted word, <small> = subtitle -->
+  <div class="fact fl" style="--r:-3deg">she likes movies like <b>Corpse Bride</b> 🦋<small>With this <i class="el el-website-alt"></i>, I ask you to be mine</small></div>
+  <div class="fact fr" style="--r:3deg">…and <b>Me Before You</b> 🐝<small>ofc she does she's the kindest</small></div>
+  <div class="fact fc" style="--r:-2deg">…and <b>Onward</b> 🧙<small>you tell me about this one i did watch it</small></div>
+  <div class="fact fr" style="--r:4deg">she loves sweet food 🍫<small>although shes the sweetest</small></div>
+  <div class="fact fl" style="--r:-4deg">and <b>extraaaa extra cheeesee</b> 🧀🥔<small></small></div>
+  <div class="fact fc" style="--r:3deg">she loves <b>cats</b> 🐱 and <b>rabbits</b> 🐰 shes a bunnyy girl</div>
+  <div class="fact fr" style="--r:-3deg">and turtlessssss 🐢<small>njiblkkkk, <b>7MDDDD</b> 💚</small></div>
+  <div class="fact aot fl" style="--r:2deg"><span class="slash"></span>also <b>Attack on Titan</b> ⚔️🪽<small>which actually make sense she loves deeply.</small></div>
+ </div>
+</section>
+
+<!-- ═════════ SCREEN 5 — memories (JS fills the board from CONFIG) ═════════ -->
+<section class="s5">
+ <div class="ttl"><h2>Some memories of us</h2></div>
+ <div class="board" id="board"></div>
+</section>
+
+<!-- ═════════ SCREEN 5b — counter: months / days / hours since you met (date is in CONFIG.since) ═════════ -->
+<section class="scount full" id="scount">
+ <p class="rv" style="font-size:24px;--d:.2s">we know each other for</p>
+ <div class="cb rv" style="--d:.8s">
+  <div><b id="cm">0</b><span>months</span></div>
+  <div><b id="cd">0</b><span>days</span></div>
+  <div><b id="ch">0</b><span>hours</span></div>
+ </div>
+ <p class="live rv" style="--d:1.4s">and <span id="cx">0 min 0 sec</span>… still counting</p>
+ <div class="rv" style="--d:1.8s"><span class="beat">💗</span></div>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 6 — envelope + letter (text comes from CONFIG.letter) ═════════ -->
+<section class="s6 full" id="s6">
+ <p class="rv" style="position:absolute;top:calc(40px + env(safe-area-inset-top,0px));font-size:22px">a letter, just for you…</p>
+ <div class="env" id="ev">
+  <div class="lt" id="lt"><h3 id="lth"></h3><div class="body" id="ltb"></div><div class="sig" id="lts"></div></div>
+  <div class="pocket"></div>
+  <div class="back-flap"></div>
+ </div>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 7 — the "we want more" lines ═════════ -->
+<section class="full" style="background:#fff7f0">
+ <p class="rv" style="font-size:24px;--d:.2s">I didn’t forget about the previous gift…</p>
+ <p class="rv" style="font-size:24px;--d:1.8s">…but I was working on this one.</p>
+ <div class="sd">SCROLL ↓</div>
+</section>
+
+<!-- ═════════ SCREEN 8 — cake → candles blow out → confetti → gift button ═════════ -->
+<section class="s8 full" id="s8">
+ <h2 id="hb" class="rv">Make a wish…</h2>
+ <div class="cake" id="ck"><div class="l l1"></div><div class="l l2"></div><div class="l l3"></div>
+  <div class="cd" style="left:70px"><div class="fm"></div></div>
+  <div class="cd" style="left:96px"><div class="fm"></div></div>
+  <div class="cd" style="left:122px"><div class="fm"></div></div>
+ </div>
+ <!-- --d:5s = how many seconds after the screen appears the button shows up -->
+ <a class="gb rv" id="gf" style="--d:5s;margin-top:18px" target="_blank" rel="noopener">Open my other gift 🎁</a>
+</section>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   CONFIG — change your stuff here
+   ═══════════════════════════════════════════════════════════ */
+const CFG={
+ name:'Rina',
+
+ // The letter inside the envelope. \n = new line.
+ letterTitle:'Dear Rina,',
+ letter:" writing this to you with my heart <3 i love you so much. you make my days and many ppl days brighter <3 softer and warmer i love you exactly how you are and i am so lucky to know you. happy birthday my love 💗💗💗",
+ letterSign:'with love Star',
+
+ // 3 sticky notes on the memories board
+ notes:["one of the first times we played tg","my fav in game date ✨","one last thing 💜"],
+
+ // 4 photos. Put the picture files next to this html file and write their
+ // names here, e.g. "img/1.jpg". Leave "" to show an empty 📷 frame.
+ photos:["pic7.png","mc.png","pic3.png","pic8.png"],
+ captions:["me u nd mrmr","for me its always us","my princess <3","cutest game we trieddd"],               // small text under each photo
+
+ // The day you met. Format: YYYY-MM-DDTHH:MM:SS  (24-hour clock, YOUR local time).
+ // 18/02/2026 at 7pm  →  '2026-02-18T19:00:00'
+ since:'2026-02-18T19:00:00',
+
+ giftUrl:'https://drive.google.com/file/d/1Z9g2mFYZLNZOOkD_KEgq9jfIRLefO4z5/view?usp=sharing',      // link to the couples website (the "other gift")
+
+ // Song: put song.mp3 next to this file and write 'song.mp3'.
+ // Leave '' and the 🎵 button will open the song on YouTube instead.
+ audioSrc:'moonlight.mp3',
+};
+
+/* ═══════════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════════ */
+const $=(s)=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); // keeps text safe in HTML
+
+// confetti / falling emojis. rain('🎉', 10) = 10 falling 🎉
+function rain(e,n){
+ for(let i=0;i<n;i++){
+  const s=document.createElement('div');s.className='cf';s.textContent=e;
+  s.style.left=Math.random()*95+'vw';
+  s.style.animationDuration=2.5+Math.random()*2+'s';
+  s.style.animationDelay=Math.random()*.8+'s';
+  document.body.append(s);setTimeout(()=>s.remove(),5500);
+ }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCREEN 1 — build the ransom-note letters
+   Each letter gets a colour pair, a font, a tilt and a ripped-paper shape.
+   They are picked from the lists below using the letter's number, so
+   the look is the same every time (not random on each load).
+   ═══════════════════════════════════════════════════════════ */
+// [paper colour, letter colour] — edit freely
+const PAL=[['#1d1a2b','#ff4f9a'],['#b5361f','#f5d98a'],['#3a3a1f','#d8d8c8'],['#7a2b2b','#f0e0c0'],['#ff3f8e','#f5e463'],['#e4ddd0','#5a4a40'],['#a8c8e8','#2a2030'],['#f2b8a0','#3a2a2a'],['#e0b8d8','#4a2a40'],['#f5e463','#ff3f8e'],['#3a1f2a','#e8d8c0']];
+// [font-weight/style, font-family]
+const FNT=[['900','Georgia,serif'],['italic 700','Georgia,serif'],['400','Impact,Haettenschweiler,sans-serif'],['700','"Brush Script MT","Segoe Script",cursive'],['700','"Courier New",monospace'],['900','"Arial Black",Arial,sans-serif'],['700','"Trebuchet MS",sans-serif']];
+// ripped-edge shapes
+const CLIP=['polygon(0 4%,96% 0,100% 94%,3% 100%)','polygon(4% 0,100% 6%,95% 100%,0 92%)','polygon(0 0,100% 3%,97% 100%,5% 96%)','polygon(3% 5%,100% 0,98% 97%,0 100%)'];
+
+document.querySelectorAll('[data-r]').forEach(el=>{
+ let k=0,j=0;const size=+el.dataset.s;
+ // split into words first so a word is never broken across two lines
+ el.innerHTML=el.dataset.r.split(' ').map(word=>'<span class="wd">'+[...word].map(ch=>{
+   const p=PAL[(j*5+3)%PAL.length], f=FNT[(j*3+1)%FNT.length];
+   const tilt=((j*37)%11-5)*1.3, clip=CLIP[j%4], s=size*(.85+((j*7)%5)*.08);
+   j++;
+   return `<span class="rl" style="--i:${k++};--r:${tilt}deg;--b:${p[0]};--f:${p[1]};--w:${f[0]};--ff:${f[1]};--s:${s}px;clip-path:${clip}">${esc(ch)}</span>`;
+  }).join('')+'</span>').join('');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   SCREEN 5 — memories board
+   each row = [kind, index, top%, side, offset%, tilt]
+   kind: n = note, f = photo frame.   Change the numbers to move things.
+   ═══════════════════════════════════════════════════════════ */
+const POS=[['f',0,8,'l',6,-4],['n',0,21,'r',5,3],['f',1,30,'r',8,4],['n',1,45,'l',6,-3],['f',2,54,'l',10,3],['f',3,68,'r',6,-3],['n',2,84,'l',10,2]];
+$('#board').innerHTML=POS.map(([kind,i,top,side,off,tilt])=>{
+ const style=`top:${top}%;${side=='l'?'left':'right'}:${off}%;--r:${tilt}deg`;
+ if(kind=='n') return `<div class="pop note" style="${style}">${esc(CFG.notes[i])}</div>`;
+ return `<div class="pop frame" style="${style}"><div>${CFG.photos[i]?`<img src="${esc(CFG.photos[i])}" alt="">`:'📷'}</div><span>${esc(CFG.captions[i]||'')}</span></div>`;
+}).join('');
+
+// fill the other texts from CONFIG
+$('#lth').textContent=CFG.letterTitle;
+$('#lts').textContent=CFG.letterSign;
+$('#gf').href=CFG.giftUrl;
+
+/* ═══════════════════════════════════════════════════════════
+   MUSIC
+   Browsers only allow sound after a touch/click, so the song starts on
+   her first tap or touch. The 🎵 button pauses / resumes.
+   ═══════════════════════════════════════════════════════════ */
+let au=null; if(CFG.audioSrc){au=new Audio(CFG.audioSrc);au.loop=true;au.volume=.6}
+const mu=$('#mu');let playing=false;
+function startMusic(){ if(au&&!playing){ au.play().then(()=>{playing=true;mu.textContent='🎵 Playing'}).catch(()=>{}) } }
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,startMusic,{once:true}));
+mu.onclick=e=>{
+ e.stopPropagation();
+ if(!au){ open('https://www.youtube.com/results?search_query=Katy+Perry+Harley+in+Hawaii','_blank'); return } // no mp3 → open YouTube
+ if(playing){au.pause();playing=false;mu.textContent='🎵 Paused'} else startMusic();
+};
+
+/* ═══════════════════════════════════════════════════════════
+   ENVELOPE LETTER  (screen 6)
+   closed → .o (flap opens, letter peeks) → .read (letter pulled out + typed)
+   ═══════════════════════════════════════════════════════════ */
+let tLetter1,tLetter2,typer;
+function openLetter(){
+ const ev=$('#ev');
+ tLetter1=setTimeout(()=>ev.classList.add('o'),700);          // step 1 after 0.7s
+ tLetter2=setTimeout(()=>{ev.classList.add('read');rain('💗',6);typeLetter()},2100); // step 2 after 2.1s
+}
+function typeLetter(){
+ const el=$('#ltb'),text=CFG.letter;let i=0;
+ el.classList.add('typing');
+ typer=setInterval(()=>{                                      // 38 = ms per character (smaller = faster)
+  el.textContent=text.slice(0,++i);
+  if(i>=text.length){clearInterval(typer);el.classList.remove('typing');$('#lt').classList.add('done')}
+ },38);
+}
+function resetLetter(){                                       // so it can play again if she scrolls back
+ clearTimeout(tLetter1);clearTimeout(tLetter2);clearInterval(typer);
+ $('#ev').classList.remove('o','read');$('#lt').classList.remove('done');
+ $('#ltb').textContent='';$('#ltb').classList.remove('typing');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COUNTER  (screen 5b)
+   Counts real calendar months, then leftover days and hours since CFG.since.
+   When the screen appears the numbers count up from 0, then keep ticking live.
+   ═══════════════════════════════════════════════════════════ */
+function timeSince(){
+ const from=new Date(CFG.since),now=new Date();
+ if(isNaN(from)||now<from)return {m:0,d:0,h:0,mi:0,s:0};            // bad/future date → zeros
+ let m=(now.getFullYear()-from.getFullYear())*12+(now.getMonth()-from.getMonth());
+ let anchor=new Date(from);anchor.setMonth(from.getMonth()+m);
+ if(anchor>now){m--;anchor=new Date(from);anchor.setMonth(from.getMonth()+m)}   // not a full month yet
+ let ms=now-anchor;
+ const d=Math.floor(ms/864e5);ms-=d*864e5;
+ const h=Math.floor(ms/36e5);ms-=h*36e5;
+ const mi=Math.floor(ms/6e4);ms-=mi*6e4;
+ return {m,d,h,mi,s:Math.floor(ms/1e3)};
+}
+let cRaf,cTimer;
+function showCount(k){                                              // k = 0..1 (how far the count-up animation is)
+ const t=timeSince();
+ $('#cm').textContent=Math.round(t.m*k);$('#cd').textContent=Math.round(t.d*k);$('#ch').textContent=Math.round(t.h*k);
+ $('#cx').textContent=Math.round(t.mi*k)+' min '+Math.round(t.s*k)+' sec';
+}
+function startCounter(){
+ const t0=performance.now(),dur=1800;                               // 1800 = ms of the count-up animation
+ (function frame(now){
+  const k=Math.min(1,(now-t0)/dur);showCount(1-Math.pow(1-k,3));
+  if(k<1)cRaf=requestAnimationFrame(frame);
+  else cTimer=setInterval(()=>showCount(1),1000);                   // then tick every second
+ })(t0);
+}
+function resetCounter(){cancelAnimationFrame(cRaf);clearInterval(cTimer);showCount(0)}
+
+/* ═══════════════════════════════════════════════════════════
+   CAKE  (screen 8)
+   ═══════════════════════════════════════════════════════════ */
+let tCake;
+function startCake(){
+ tCake=setTimeout(()=>{                                       // 3200 = ms before the candles blow out
+  $('#ck').classList.add('out');
+  $('#hb').textContent='Happy Birthday '+CFG.name+'! 🎉';
+  rain('🎉',10);rain('💗',10);rain('💜',10);
+ },3200);
+}
+function resetCake(){clearTimeout(tCake);$('#ck').classList.remove('out');$('#hb').textContent='Make a wish…'}
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL LOGIC
+   1) IntersectionObserver adds class "in" to a screen once ≥35% of it is
+      visible → that starts its animations. It removes "in" only when the
+      screen is completely off-screen (so nothing disappears while she can
+      still see it), which also lets animations replay if she scrolls back.
+   2) hooks = extra things to run when a screen appears/disappears.
+   ═══════════════════════════════════════════════════════════ */
+const hooks={
+ scount:{enter:startCounter, leave:resetCounter},
+ s6:{enter:openLetter, leave:resetLetter},
+ s8:{enter:startCake,  leave:resetCake}
+};
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{
+ const s=e.target,on=s.classList.contains('in');
+ if(e.isIntersecting&&e.intersectionRatio>=.35){ if(!on){s.classList.add('in');hooks[s.id]&&hooks[s.id].enter()} }
+ else if(!e.isIntersecting){ if(on){s.classList.remove('in');hooks[s.id]&&hooks[s.id].leave()} }
+}),{threshold:[0,.35]});
+document.querySelectorAll('section.full').forEach(s=>io.observe(s));   // only the one-screen sections
+
+// facts + memory items animate individually when they come into view (once)
+const itemIO=new IntersectionObserver(entries=>entries.forEach(e=>{
+ if(e.isIntersecting){e.target.classList.add('in');itemIO.unobserve(e.target)}
+}),{threshold:.25});
+document.querySelectorAll('.fact,.pop').forEach(el=>itemIO.observe(el));
+
+// progress dots: highlight the screen that is at the middle of the phone
+const secs=[...document.querySelectorAll('section')];
+$('#dots').innerHTML=secs.map(()=>'<i></i>').join('');
+const dots=[...document.querySelectorAll('#dots i')];
+let ticking=false;
+function updateDots(){
+ ticking=false;const mid=innerHeight/2;let cur=0;
+ secs.forEach((s,i)=>{const r=s.getBoundingClientRect();if(r.top<=mid&&r.bottom>mid)cur=i});
+ dots.forEach((d,i)=>d.classList.toggle('on',i===cur));
+}
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(updateDots)}},{passive:true});
+updateDots();
+
+/* ═══════════════════════════════════════════════════════════
+   ONE SCROLL = ONE SCREEN (mouse wheel / trackpad)
+   Phones already do this through the CSS snap. On desktop one wheel
+   notch smoothly jumps to the next/previous screen. Inside the two tall
+   screens it scrolls normally until you reach their top/bottom edge.
+   ═══════════════════════════════════════════════════════════ */
+let paging=false;
+function curIndex(){const mid=innerHeight/2;let c=0;secs.forEach((s,i)=>{const r=s.getBoundingClientRect();if(r.top<=mid&&r.bottom>mid)c=i});return c}
+addEventListener('wheel',e=>{
+ if(Math.abs(e.deltaY)<6)return;
+ if(paging){e.preventDefault();return}
+ const dir=e.deltaY>0?1:-1,i=curIndex(),r=secs[i].getBoundingClientRect(),tall=secs[i].offsetHeight>innerHeight+5;
+ if(tall&&((dir>0&&r.bottom>innerHeight+5)||(dir<0&&r.top<-5)))return;   // still inside a tall screen → normal scroll
+ const j=i+dir;if(j<0||j>=secs.length)return;
+ e.preventDefault();paging=true;
+ let y=secs[j].offsetTop;
+ if(dir<0&&secs[j].offsetHeight>innerHeight+5)y=secs[j].offsetTop+secs[j].offsetHeight-innerHeight; // going up into a tall screen → land on its last page
+ scrollTo({top:y,behavior:'smooth'});
+ setTimeout(()=>paging=false,900);                                     // 900 = ms lock so one notch = one page
+},{passive:false});
+</script></body></html>
